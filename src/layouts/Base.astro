@@ -10,6 +10,8 @@ const { title, description, canonicalUrl, ogImage, noWebAppSchema } = Astro.prop
 const canon = canonicalUrl || Astro.url.href;
 const finalOgImage = ogImage || 'https://shopify-fee-calc.com/og-default.png';
 const GA_ID = 'G-3LG69MHKYE';
+// Second GA4 property: this site only (shopify-fee-calc.com). The first one is shared by all sites.
+const GA_ID_SITE = 'G-ZL6MSS42DF';
 const webAppSchemaJson = JSON.stringify({"@context":"https://schema.org","@type":"WebApplication","name":"Shopify Fee Calculator","url":"https://shopify-fee-calc.com/","description":"Free Shopify fee calculator. Estimate transaction fees, payment processing costs, and profit margins for your Shopify store.","applicationCategory":"UtilityApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}});
 const _path = new URL(canon).pathname;
 const breadcrumbJson = _path !== '/' ? JSON.stringify({"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"ShopifyCalc","item":"https://shopify-fee-calc.com/"},{"@type":"ListItem","position":2,"name":title.split(' — ')[0].split(' | ')[0].trim(),"item":canon}]}) : null;
@@ -111,11 +113,12 @@ const breadcrumbJson = _path !== '/' ? JSON.stringify({"@context":"https://schem
     </div>
   </footer>
   <script defer src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}></script>
-  <script define:vars={{ GA_ID }}>
+  <script define:vars={{ GA_ID, GA_ID_SITE }}>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', GA_ID);
+    gtag('config', GA_ID_SITE);
   </script>
   <script is:inline>
     (function() {
