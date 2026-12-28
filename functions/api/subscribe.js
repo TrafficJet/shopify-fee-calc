@@ -1,6 +1,6 @@
 // Cloudflare Pages Function — POST /api/subscribe
 // Env vars (set in Cloudflare Pages Dashboard → Settings → Environment Variables):
-//   RESEND_API_KEY, AIRTABLE_API_KEY, AIRTABLE_BASE_ID,
+//   RESEND_API_KEY,
 //   BEEHIIV_PUB_ID, BEEHIIV_API_KEY, SITE_URL
 
 const CORS = {
@@ -22,11 +22,12 @@ export async function onRequestPost({ request, env }) {
     }
 
     const results = await Promise.allSettled([
-      saveToAirtable(email, source, newsletter, env),
+      saveToSheet(email, source, newsletter, env),
       newsletter ? addToBeehiiv(email, source, env) : Promise.resolve(),
       sendConfirmationEmail(email, source, newsletter, env),
     ]);
 
+    if (results[0].status === 'rejected') console.error('subscriber NOT saved to the sheet:', String(results[0].reason));
     const failed = results.filter(r => r.status === 'rejected');
     if (failed.length === results.length) {
       console.error('All operations failed:', failed.map(f => f.reason));
@@ -47,26 +48,23 @@ function json(body, status) {
   });
 }
 
-async function saveToAirtable(email, source, newsletter, env) {
-  if (!env.AIRTABLE_API_KEY || !env.AIRTABLE_BASE_ID) return;
-  const sourceValue = `${source || 'unknown'} | newsletter:${newsletter ? 'yes' : 'no'} | ${new Date().toISOString().slice(0, 10)}`;
-  const res = await fetch(
-    `https://api.airtable.com/v0/${env.AIRTABLE_BASE_ID}/Subscribers`,
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${env.AIRTABLE_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        fields: {
-          Email: email,
-          Source: sourceValue,
-        },
-      }),
-    }
-  );
-  if (!res.ok) throw new Error(`Airtable ${res.status}: ${await res.text()}`);
+// Subscribers go to a Google Sheet ("TrafficJet site subscribers") through a hidden Google Form:
+// one POST adds one row, and no key is needed. Columns: time, email, source, newsletter.
+const SHEET_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSevgcd_AVSW_wtkC2V3a_g3XWcHZMuvETRmyuRL-i7puEp1TQ/formResponse';
+const SHEET_FIELDS = { email: 'entry.970197845', source: 'entry.671045262', newsletter: 'entry.1347251051' };
+
+async function saveToSheet(email, source, newsletter, env) {
+  const body = new URLSearchParams({
+    [SHEET_FIELDS.email]: email,
+    [SHEET_FIELDS.source]: `shopify-fee-calc.com | ${source || 'unknown'}`,
+    [SHEET_FIELDS.newsletter]: newsletter ? 'yes' : 'no',
+  });
+  const res = await fetch(env.SHEET_FORM_URL || SHEET_FORM, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body,
+  });
+  if (!res.ok) throw new Error(`Sheet ${res.status}`);
 }
 
 async function addToBeehiiv(email, source, env) {
