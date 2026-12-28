@@ -75,8 +75,8 @@ export default defineConfig({
           sitemap({
                   // Exclude pages that _redirects 301s to shopify-shipping-calc.com — listing them
                         // in the sitemap made Google log them as "pages with redirect" (crawl-budget waste).
+                        // /shopify-fees/ is NOT redirected: those pages are live and stay in the sitemap.
                         filter: (page) =>
-                                  !page.includes('/shopify-fees/') &&
                                   !page.includes('/shipping/') &&
                                   !page.includes('/china-shipping/') &&
                                   !page.includes('/shipping-calculator/') &&
